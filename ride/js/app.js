@@ -13,7 +13,7 @@ import { OSM_ATTRIBUTION, fetchOsmFeatures, placeCrossings } from './terrain/osm
 import { WEATHER_ATTRIBUTION } from './terrain/weather.js';
 
 // Bump on every change so the page shows when it has updated.
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 
 // three.js is only downloaded when a ride starts.
 const loadTerrainView = () => import('./terrain/view3d.js');
@@ -445,8 +445,12 @@ function announceLandmark() {
 }
 
 function recordSample(here, now) {
+  // Timestamps run on the ride clock, which stops while paused (and when the browser stalls
+  // the tab), not the wall clock: otherwise a pause leaves a hole in the file that Strava
+  // draws as a gap and counts as elapsed time.
+  if (!ride.samples.length) ride.clockStart = Date.now() - ride.elapsed * 1000;
   ride.samples.push({
-    time: new Date(),
+    time: new Date(ride.clockStart + ride.elapsed * 1000),
     lat: here.lat,
     lng: here.lng,
     ele: here.ele,
