@@ -35,6 +35,22 @@ const EYE_HEIGHT = 1.55;
 const FIXED_SUN = { elevation: (50 * Math.PI) / 180, azimuth: (225 * Math.PI) / 180 }; // early afternoon, south-west
 const UP = new THREE.Vector3(0, 1, 0);
 
+/** Lakes and the sound are dead flat in the DEM (same rule as the far terrain's water colour). */
+function isWater(ground, ll, y) {
+  if (y <= 0.5) return true;
+  if (y >= 60) return false;
+  const d = 4 / 111320; // ~4 m in degrees of latitude: close enough to spare trees on the shore
+  const dl = d / Math.cos((ll.lat * Math.PI) / 180);
+  let lo = y;
+  let hi = y;
+  for (const [a, b] of [[d, 0], [-d, 0], [0, dl], [0, -dl]]) {
+    const h = ground(ll.lng + b, ll.lat + a);
+    lo = Math.min(lo, h);
+    hi = Math.max(hi, h);
+  }
+  return hi - lo < 0.6;
+}
+
 export class Terrain3DView {
   constructor(container, route, { dem, imagery, features = null, look = null, sky = 'live', onStatus = () => {} }) {
     this.route = route;
@@ -436,7 +452,9 @@ export class Terrain3DView {
       const ll = tileToLngLat(tile.x + s.u, tile.y + s.v, ZOOM);
       const p = this.frame.project(ll.lat, ll.lng);
       if (this.index.nearest(p.x, p.z, TRAIL_HALF_WIDTH + SHOULDER + 1.5 + radius)) continue;
-      const tree = { ...s, h, radius, x: p.x, z: p.z, y: ground(ll.lng, ll.lat) - 0.3 };
+      const y = ground(ll.lng, ll.lat);
+      if (isWater(ground, ll, y)) continue; // dark lake water looks like canopy in the photo
+      const tree = { ...s, h, radius, x: p.x, z: p.z, y: y - 0.3 };
       (s.conifer ? conifers : broadleaf).push(tree);
     }
 

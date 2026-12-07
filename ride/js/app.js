@@ -5,6 +5,7 @@ import { ElevationProfile } from './profile.js';
 import { Trainer, HeartRateMonitor, bluetoothAvailable } from './trainer.js';
 import { exportRideFIT, exportRouteCSV, exportRouteJSON, rideFitFile } from './export.js';
 import { Strava } from './strava.js';
+import { HomeMap, drawMiniProfile } from './homemap.js';
 import { CanvasMiniMap } from './minimap2d.js';
 import { DEM_ATTRIBUTION, DemSampler, IMAGERY_PROVIDERS, createImagery } from './terrain/sources.js';
 import { prepareRoute3D } from './terrain/route3d.js';
@@ -12,7 +13,7 @@ import { OSM_ATTRIBUTION, fetchOsmFeatures, placeCrossings } from './terrain/osm
 import { WEATHER_ATTRIBUTION } from './terrain/weather.js';
 
 // Bump on every change so the page shows when it has updated.
-const VERSION = '0.9.2';
+const VERSION = '1.0.0';
 
 // three.js is only downloaded when a ride starts.
 const loadTerrainView = () => import('./terrain/view3d.js');
@@ -61,7 +62,123 @@ const trainer = new Trainer();
 const hrm = new HeartRateMonitor();
 const strava = new Strava();
 
-// ---------- setup screen ----------
+// ---------- home screen: route picker map ----------
+
+// Bundled routes. ?sample=N picks the N-th (1-based), so new ones go at the end.
+const ROUTES = [
+  {
+    id: 'eastrail',
+    src: '../samples/eastrail-bellevue-totem-lake.gpx',
+    features: '../samples/eastrail-bellevue-totem-lake.osm.json',
+    title: 'Eastrail & CKC',
+    place: 'Bellevue → Totem Lake',
+    terrain: 'Flat',
+    about: 'From Best Buy in Bellevue over the NE 8th St bridge, north on Eastrail, then the Cross Kirkland Corridor past downtown Kirkland and under I-405 to Totem Lake. A flat former rail grade.',
+  },
+  {
+    id: 'burke-gilman',
+    src: '../samples/fremont-issaquah-trails.gpx',
+    features: '../samples/fremont-issaquah-trails.osm.json',
+    title: 'Burke-Gilman to Issaquah',
+    place: 'Fremont → Issaquah',
+    terrain: 'Mostly flat',
+    about: 'Fremont along the Burke-Gilman Trail past UW and Kenmore, the Sammamish River Trail through Woodinville and Redmond to Marymoor Park, then the East Lake Sammamish Trail to Issaquah.',
+  },
+  {
+    id: 'i90',
+    src: '../samples/i90-seattle-issaquah.gpx',
+    features: '../samples/i90-seattle-issaquah.osm.json',
+    title: 'I-90 Trail',
+    place: 'Seattle → Issaquah',
+    terrain: 'Rolling',
+    about: 'Through the Mount Baker Ridge bicycle tunnel, across Lake Washington on the I-90 floating bridge, over Mercer Island and the East Channel Bridge to Factoria and Eastgate, then by Lake Sammamish State Park into Issaquah.',
+  },
+];
+const loaded = new Map(); // id -> { route, points, features, entry }
+let homeMap = null;
+let selectedId = null;
+
+/** The part of the map hidden behind the route panel, so the route is framed in the rest. */
+function mapCover() {
+  const panel = $('home-panel').getBoundingClientRect();
+  const top = $('home-top').getBoundingClientRect().bottom;
+  const sideways = panel.width < window.innerWidth * 0.7;
+  return sideways
+    ? { top, right: 0, bottom: 0, left: panel.right }
+    : { top, right: 0, bottom: window.innerHeight - panel.top, left: 0 };
+}
+
+function routeTile(entry) {
+  const tile = document.createElement('button');
+  tile.className = 'route-tile';
+  tile.type = 'button';
+  tile.setAttribute('role', 'option');
+  tile.dataset.id = entry.id;
+  tile.innerHTML = '<b></b><span class="place"></span><span class="stats">…</span>';
+  tile.querySelector('b').textContent = entry.title;
+  tile.querySelector('.place').textContent = entry.place;
+  tile.addEventListener('click', () => selectRoute(entry.id));
+  $('route-list').insertBefore(tile, $('route-list').querySelector('.add'));
+  return tile;
+}
+
+async function loadRoute(entry) {
+  const tile = document.querySelector(`.route-tile[data-id="${entry.id}"]`) ?? routeTile(entry);
+  const res = await fetch(entry.src);
+  if (!res.ok) throw new Error(`Could not load ${entry.title} (${res.status})`);
+  const { name, points, surveyed } = parseTrackFile(await res.text(), 'route.gpx');
+  const r = buildRoute(points, { name, surveyed });
+  loaded.set(entry.id, { route: r, points, features: entry.features ?? null, entry });
+  tile.querySelector('.stats').textContent = `${(r.total / 1000).toFixed(1)} km · ↑${Math.round(r.climb)} m`;
+  homeMap?.add(entry.id, r);
+}
+
+function selectRoute(id) {
+  const item = loaded.get(id);
+  if (!item) return;
+  selectedId = id;
+  for (const t of document.querySelectorAll('.route-tile[data-id]')) {
+    const on = t.dataset.id === id;
+    t.classList.toggle('selected', on);
+    t.setAttribute('aria-selected', on);
+    if (on) t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  }
+  setRoute(item.route, item.points, item.features, item.entry);
+  if (!item.entry.custom) {
+    settings.route = id;
+    saveSettings();
+  }
+  homeMap?.select(id, mapCover());
+}
+
+function initHome() {
+  try {
+    homeMap = new HomeMap($('home-map'), selectRoute);
+  } catch (err) {
+    console.warn('map unavailable', err); // the list still works without it
+  }
+  $('open-settings').addEventListener('click', () => ($('settings-panel').hidden = false));
+  $('close-settings').addEventListener('click', () => ($('settings-panel').hidden = true));
+  addEventListener('keydown', (e) => e.key === 'Escape' && ($('settings-panel').hidden = true));
+  addEventListener('resize', () => {
+    if (!$('setup').hidden && selectedId) homeMap?.frame(mapCover());
+  });
+
+  const sample = new URLSearchParams(location.search).get('sample'); // ?sample or ?sample=2 for the second one
+  const wanted = sample !== null ? ROUTES[Math.max(0, Number(sample) - 1) || 0]?.id : settings.route;
+  const first = ROUTES.find((r) => r.id === wanted) ?? ROUTES[0];
+  for (const entry of ROUTES) routeTile(entry);
+  for (const entry of ROUTES) {
+    loadRoute(entry)
+      .then(() => {
+        if (entry === first || !selectedId) selectRoute(entry.id);
+        else homeMap?.select(selectedId, mapCover()); // keep the chosen one on top
+      })
+      .catch((err) => showError(err.message));
+  }
+}
+
+// ---------- setup ----------
 
 function init() {
   $('ver').textContent = `v${VERSION}`;
@@ -76,18 +193,12 @@ function init() {
 
   $('file-input').addEventListener('change', onFile);
   initStrava();
-  const samples = [...document.querySelectorAll('button.sample')];
-  for (const b of samples) b.addEventListener('click', () => loadSample(b.dataset.src, b.dataset.features));
   $('export-csv').addEventListener('click', () => route && exportRouteCSV(route));
   $('export-json').addEventListener('click', () => route && exportRouteJSON(route));
   $('start').addEventListener('click', startRide);
 
   setupRideControls();
-  const sample = new URLSearchParams(location.search).get('sample'); // ?sample or ?sample=2 for the second one
-  if (sample !== null) {
-    const b = samples[Math.max(0, Number(sample) - 1) || 0];
-    loadSample(b.dataset.src, b.dataset.features);
-  }
+  initHome();
 }
 
 function readSettingsForm() {
@@ -106,40 +217,45 @@ async function onFile(e) {
   const file = e.target.files[0];
   if (!file) return;
   try {
-    const { name, points } = parseTrackFile(await file.text(), file.name);
-    setRoute(buildRoute(points, { name }), points);
+    const { name, points, surveyed } = parseTrackFile(await file.text(), file.name);
+    const r = buildRoute(points, { name, surveyed });
+    const entry = { id: 'custom', title: name, place: 'Your route', terrain: 'Your file', about: file.name, custom: true };
+    document.querySelector('.route-tile[data-id="custom"]')?.remove();
+    const tile = routeTile(entry);
+    tile.querySelector('.stats').textContent = `${(r.total / 1000).toFixed(1)} km · ↑${Math.round(r.climb)} m`;
+    loaded.set('custom', { route: r, points, features: null, entry });
+    homeMap?.add('custom', r);
+    selectRoute('custom');
   } catch (err) {
     showError(err.message);
+  } finally {
+    e.target.value = ''; // the same file can be picked again
   }
 }
 
-async function loadSample(src, features) {
-  try {
-    const res = await fetch(src);
-    if (!res.ok) throw new Error(`Could not load the sample route (${res.status})`);
-    const { name, points } = parseTrackFile(await res.text(), 'sample.gpx');
-    setRoute(buildRoute(points, { name }), points, features);
-  } catch (err) {
-    showError(err.message);
-  }
-}
-
-function setRoute(r, points, features = null) {
+function setRoute(r, points, features = null, entry = null) {
   route = r;
   routePoints = points;
   routeFeatures = features;
   $('reverse').checked = false;
+  $('start-km').value = 0;
   showError('');
   $('route-card').hidden = false;
-  $('route-name').textContent = r.name;
+  $('route-name').textContent = entry?.title ?? r.name;
+  $('route-name').title = r.name;
   $('route-stats').textContent = [
-    `${(r.total / 1000).toFixed(2)} km`,
-    r.hasEle ? `${Math.round(r.climb)} m climbing` : 'no elevation data',
-    `${r.n} points (every ${r.step} m)`,
-    r.hasTime ? `recorded time ${formatTime(r.time[r.n - 1])}` : 'no time data',
-  ].join(' · ');
+    entry?.place,
+    entry?.terrain,
+    `${(r.total / 1000).toFixed(1)} km (${(r.total / 1609.344).toFixed(1)} mi)`,
+    r.hasEle ? `↑${Math.round(r.climb)} m` : 'no elevation data',
+    r.hasTime ? `recorded ${formatTime(r.time[r.n - 1])}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  $('route-desc').textContent = entry?.about ?? '';
   $('start-km').max = (r.total / 1000).toFixed(1);
   $('start').disabled = false;
+  requestAnimationFrame(() => drawMiniProfile($('route-profile'), r));
 }
 
 // ---------- ride ----------
@@ -151,7 +267,7 @@ async function startRide() {
   showError('');
   const reversed = $('reverse').checked;
   const points = reversed ? reversePoints(routePoints) : routePoints;
-  const base = reversed ? buildRoute(points, { name: `${route.name} (reverse)` }) : route;
+  const base = reversed ? buildRoute(points, { name: `${route.name} (reverse)`, surveyed: route.surveyed }) : route;
   const startD = Math.min(Math.max(0, Number($('start-km').value) * 1000 || 0), base.total - 1);
 
   $('start').disabled = true;
@@ -178,6 +294,7 @@ async function startRide() {
     $('ride').hidden = true;
     $('setup').hidden = false;
     exitFullscreen();
+    homeMap?.frame(mapCover());
     return showError(err.message);
   } finally {
     $('start').disabled = false;
@@ -252,13 +369,15 @@ function makeView(Terrain3DView, r, sources) {
 
 function showRideScreen() {
   $('pano').replaceChildren();
+  $('settings-panel').hidden = true;
   $('setup').hidden = true;
   $('ride').hidden = false;
   $('banner').hidden = true;
 }
 
 function frame(now) {
-  const dt = Math.min(0.25, (now - ride.lastFrame) / 1000);
+  // rAF timestamps can trail performance.now() (the first frame, background tabs): never step backwards.
+  const dt = Math.min(0.25, Math.max(0, (now - ride.lastFrame) / 1000));
   ride.lastFrame = now;
   if (ride.busy) {
     ride.raf = requestAnimationFrame(frame);
@@ -460,6 +579,7 @@ function setupRideControls() {
     releaseScreen();
     $('ride').hidden = true;
     $('setup').hidden = false;
+    homeMap?.frame(mapCover());
   });
 }
 
@@ -609,7 +729,7 @@ async function turnAround() {
   try {
     const points = reversePoints(old.points);
     const name = old.reversed ? route.name : `${route.name} (reverse)`;
-    const back = buildRoute(points, { name });
+    const back = buildRoute(points, { name, surveyed: old.route.surveyed });
     const r = await prepareRoute3D(back, old.dem, showStatus, await osmSpans(back, old.features, 0)); // terrain tiles are cached
     const d = Math.min(Math.max(0, r.total * (1 - old.d / old.route.total)), r.total - 1);
     const { Terrain3DView } = await loadTerrainView();

@@ -97,11 +97,11 @@ function sourceShowsFeature(source, a, b, g, depth) {
   return Math.sign(srcDev) === Math.sign(demDev) && Math.abs(srcDev) >= depth * 0.5;
 }
 
-function dilate(a, w) {
+export function dilate(a, w) {
   return slidingWindow(a, w, Math.max, -Infinity);
 }
 
-function erode(a, w) {
+export function erode(a, w) {
   return slidingWindow(a, w, Math.min, Infinity);
 }
 

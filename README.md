@@ -31,13 +31,14 @@ Ride a real route through a 3D scene built in the browser from satellite imagery
 - Distant skyline out to ~120 km (hills, Cascades, Olympics, Rainier) from coarse elevation tiles, with Earth curvature and a seasonal snow line
 - Land-cover demo (imagery option "Hosted aerial photo + land cover"): around the Kirkland pavilion, USDA NAIP aerial photos are classified with near-infrared and OpenStreetMap into grass, forest floor, dirt, paved and water; the ground up close uses tiling textures for each class and trees stand where the map shows canopy. Data in `samples/landcover/`, textures in `ride/textures/`
 - Bridges and tunnels from OpenStreetMap: bridges the route runs over are levelled and drawn with railings and trestles; roads and railways crossing over the route (e.g. I-405 over the Cross Kirkland Corridor) get a concrete deck, parapets, piers and shade on the trail; trail tunnels and underpasses get a tube, portals and an embankment. A banner names each one ("Under I 405"). Where OpenStreetMap has nothing, bridges are still inferred from the elevation profile. Baked into the sample files with `node tools/bake-osm.mjs <gpx> <out.json> --crossings`
+- Sample routes ride surveyed elevation: USGS 3DEP lidar (1 m bare earth) baked into the GPX with `node tools/bake-elevation.mjs <gpx>`, so grades match the real trail instead of the coarser terrain tiles. Long bridges over open water (the I-90 floating bridge) sit just above the water with ramps of at most 5 %
 - Drag the 3D view to look left, right, up or down; pinch (or mouse wheel) to change the field of view; double tap to look ahead again
 - Full screen: on phones, Start ride goes full screen and locks landscape; the button at the top of the right-hand bar toggles it
 - Keeps the screen on during a ride (Screen Wake Lock)
 - Installable: Add to Home screen opens Ride 3D full screen in landscape
 - Heart rate strap support, FIT export of the ride (power, cadence, heart rate; marked as a virtual ride, so Strava tags it Indoor Cycling)
 
-Data sources: imagery from Esri World Imagery, Sentinel-2 cloudless (EOX) or USDA NAIP (public domain), elevation from AWS Terrain Tiles,
+Data sources: imagery from Esri World Imagery, Sentinel-2 cloudless (EOX) or USDA NAIP (public domain), elevation from AWS Terrain Tiles and USGS 3DEP lidar (public domain),
 weather from Open-Meteo, ground textures from ambientCG (CC0),
 sample route geometry, buildings and landmarks from OpenStreetMap contributors (ODbL). three.js r185 (MIT) is vendored in `ride/vendor/three`.
 

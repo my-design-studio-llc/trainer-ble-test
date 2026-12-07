@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Ride 3D</title>
+    <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
     <link rel="stylesheet" href="style.css" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon-192.png" />
@@ -11,62 +12,85 @@
   </head>
   <body>
     <section id="setup" class="screen">
-      <header>
+      <div id="home-map" aria-label="Map of the routes"></div>
+
+      <header id="home-top">
         <h1>Ride 3D <small id="ver"></small></h1>
-        <p>Ride a real route on your smart trainer through a 3D scene built from satellite imagery and terrain. The road grade sets the trainer's resistance.</p>
+        <button id="open-settings" class="icon" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        </button>
       </header>
 
-      <div class="card">
-        <h2>Route</h2>
-        <p class="samples">
-          <button type="button" class="sample" data-src="../samples/eastrail-bellevue-totem-lake.gpx" data-features="../samples/eastrail-bellevue-totem-lake.osm.json">Sample: Eastrail, Bellevue (Best Buy) to Totem Lake via the Cross Kirkland Corridor (8.1 mi, flat)</button>
-          <button type="button" class="sample" data-src="../samples/fremont-issaquah-trails.gpx" data-features="../samples/fremont-issaquah-trails.osm.json">Sample: Fremont to Issaquah via UW, Kenmore and Marymoor on the Burke-Gilman, Sammamish River and East Lake Sammamish Trails (37 mi, mostly flat)</button>
-        </p>
-        <p class="hint">Or upload a GPX / TCX file exported from a ride app or bike computer.</p>
-        <input type="file" id="file-input" accept=".gpx,.tcx,application/gpx+xml" />
-      </div>
-
-      <div class="card" id="route-card" hidden>
-        <h2 id="route-name"></h2>
-        <p id="route-stats"></p>
-        <label class="check"><input type="checkbox" id="reverse" /> Ride in reverse</label>
-        <div class="row">
-          <button id="export-csv">Export points CSV</button>
-          <button id="export-json">Export points JSON</button>
+      <div id="home-panel">
+        <div id="route-list" role="listbox" aria-label="Routes">
+          <label class="route-tile add" title="Ride your own GPX or TCX file">
+            <input type="file" id="file-input" accept=".gpx,.tcx,application/gpx+xml" />
+            <b>+ Your route</b><span>GPX / TCX file</span>
+          </label>
         </div>
+        <div id="route-card" class="route-card" hidden>
+          <div class="route-head">
+            <div>
+              <h2 id="route-name"></h2>
+              <p id="route-stats"></p>
+            </div>
+            <button id="start" class="primary go" disabled>Start</button>
+          </div>
+          <canvas id="route-profile" aria-label="Elevation profile"></canvas>
+          <p id="route-desc" class="hint"></p>
+        </div>
+        <p id="setup-error" class="error"></p>
       </div>
 
-      <div class="card">
-        <h2>Settings</h2>
-        <div class="grid">
-          <label>Satellite imagery<select id="imagery"></select></label>
-          <label>Sky and weather<select id="sky"><option value="live">Live: real sun, time of day and local weather</option><option value="fixed">Always a clear afternoon</option></select></label>
-          <label>Rider + bike weight (kg)<input id="mass" type="number" min="30" max="200" step="1" /></label>
-          <label>Trainer grade difficulty (%)<input id="difficulty" type="number" min="0" max="100" step="5" /></label>
+      <aside id="settings-panel" hidden aria-label="Settings">
+        <div class="drawer-head">
+          <h2>Settings</h2>
+          <button id="close-settings" class="icon" aria-label="Close settings">&times;</button>
+        </div>
+
+        <div class="card">
+          <h2>This ride</h2>
+          <label class="check"><input type="checkbox" id="reverse" /> Ride in reverse</label>
           <label>Start at (km)<input id="start-km" type="number" min="0" step="0.1" value="0" /></label>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Strava</h2>
-        <p class="hint">Upload rides as Virtual Rides. Create your own API app at <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> with Authorization Callback Domain <code id="strava-domain"></code>, then enter its Client ID and Client Secret. They are kept in this browser only and sent only to Strava; a password manager can fill them in.</p>
-        <form id="strava-form">
-          <div class="grid">
-            <label>Client ID<input id="strava-id" name="username" autocomplete="username" inputmode="numeric" autocapitalize="off" spellcheck="false" /></label>
-            <label>Client Secret<input id="strava-secret" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" /></label>
-          </div>
           <div class="row">
-            <button type="submit" id="strava-connect">Connect Strava</button>
-            <button type="button" id="strava-disconnect" hidden>Disconnect</button>
+            <button id="export-csv">Export points CSV</button>
+            <button id="export-json">Export points JSON</button>
           </div>
-        </form>
-        <p id="strava-status" class="hint" aria-live="polite"></p>
-      </div>
+        </div>
 
-      <button id="start" class="primary" disabled>Start ride</button>
-      <p id="setup-error" class="error"></p>
-      <p class="hint">Web Bluetooth needs Chrome on Android or desktop Chrome / Edge, or the Bluefy browser on iPhone / iPad. <a href="../">Trainer connection test</a></p>
-      <p class="hint">On a phone, Start ride goes full screen in landscape and keeps the screen on. For an app that always opens full screen: Chrome menu, Add to Home screen (or Install app), then open Ride 3D from the home screen.</p>
+        <div class="card">
+          <h2>Ride</h2>
+          <div class="grid">
+            <label>Satellite imagery<select id="imagery"></select></label>
+            <label>Sky and weather<select id="sky"><option value="live">Live: real sun, time of day and local weather</option><option value="fixed">Always a clear afternoon</option></select></label>
+            <label>Rider + bike weight (kg)<input id="mass" type="number" min="30" max="200" step="1" /></label>
+            <label>Trainer grade difficulty (%)<input id="difficulty" type="number" min="0" max="100" step="5" /></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Strava</h2>
+          <p class="hint">Upload rides as Virtual Rides. Needs a Strava subscription for API access: create your own API app at <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> with Authorization Callback Domain <code id="strava-domain"></code>, then enter its Client ID and Client Secret. They are kept in this browser only and sent only to Strava; a password manager can fill them in. Without it, use Export FIT during the ride and upload the file at strava.com/upload/select.</p>
+          <form id="strava-form">
+            <div class="grid">
+              <label>Client ID<input id="strava-id" name="username" autocomplete="username" inputmode="numeric" autocapitalize="off" spellcheck="false" /></label>
+              <label>Client Secret<input id="strava-secret" name="password" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" /></label>
+            </div>
+            <div class="row">
+              <button type="submit" id="strava-connect">Connect Strava</button>
+              <button type="button" id="strava-disconnect" hidden>Disconnect</button>
+            </div>
+          </form>
+          <p id="strava-status" class="hint" aria-live="polite"></p>
+        </div>
+
+        <div class="card">
+          <h2>About</h2>
+          <p class="hint">Ride a real route on your smart trainer through a 3D scene built from satellite imagery and terrain. The road grade sets the trainer's resistance.</p>
+          <p class="hint">Web Bluetooth needs Chrome on Android or desktop Chrome / Edge, or the Bluefy browser on iPhone / iPad. <a href="../">Trainer connection test</a></p>
+          <p class="hint">On a phone, Start goes full screen in landscape and keeps the screen on. For an app that always opens full screen: Chrome menu, Add to Home screen (or Install app), then open Ride 3D from the home screen.</p>
+        </div>
+      </aside>
     </section>
 
     <section id="ride" class="screen" hidden>
@@ -120,6 +144,7 @@
       </div>
     </section>
 
+    <script src="vendor/leaflet/leaflet.js"></script>
     <script type="importmap">
       { "imports": { "three": "./vendor/three/three.module.min.js" } }
     </script>

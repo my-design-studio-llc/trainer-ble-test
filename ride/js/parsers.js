@@ -11,7 +11,9 @@ export function parseTrackFile(text, filename = '') {
 
   const name =
     firstText(doc, isTcx ? 'Id' : 'name') || filename.replace(/\.(gpx|tcx)$/i, '') || 'Imported ride';
-  return { name, points: relativeTimes(points) };
+  // Marked by tools/bake-elevation.mjs: elevations are lidar survey, better than the app's terrain tiles.
+  const surveyed = !isTcx && /\bsurveyed-elevation\b/.test(firstText(doc, 'keywords'));
+  return { name, points: relativeTimes(points), surveyed };
 }
 
 function parseGpx(doc) {

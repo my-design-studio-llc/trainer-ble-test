@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { buildRoute, haversine } from '../ride/js/geo.js';
 import { BUILDING_REACH, LANDMARK_REACH, crossingsQuery, overpassQuery, parseOsm } from '../ride/js/terrain/osm.js';
 
-const OVERPASS = 'https://overpass-api.de/api/interpreter';
+const OVERPASS = process.env.OVERPASS ?? 'https://overpass-api.de/api/interpreter';
 const CHUNK_KM = 8;
 const CROSSING_REACH = 60; // a bridge point this close: on the route or over it
 const [gpxPath, outPath, mode] = process.argv.slice(2);

@@ -32,7 +32,7 @@ export function lerpAngle(a, b, t) {
  * Builds a route resampled every `step` metres.
  * @param {{lat:number,lng:number,ele?:number,t?:number}[]} points  t = seconds since start
  */
-export function buildRoute(points, { step = 5, name = 'Route' } = {}) {
+export function buildRoute(points, { step = 5, name = 'Route', surveyed = false } = {}) {
   const pts = points.filter(
     (p, i) =>
       Number.isFinite(p.lat) &&
@@ -93,7 +93,7 @@ export function buildRoute(points, { step = 5, name = 'Route' } = {}) {
     time[i] = time[i - 1] + dt;
   }
 
-  return { name, step, n, total, lat, lng, ele, grade, heading, dist, time, hasEle, hasTime, climb: totalClimb(ele) };
+  return { name, step, n, total, lat, lng, ele, grade, heading, dist, time, hasEle, hasTime, surveyed: surveyed && hasEle, climb: totalClimb(ele) };
 }
 
 /** The same track ridden the other way. Recorded times are mirrored so a replay still runs forward. */

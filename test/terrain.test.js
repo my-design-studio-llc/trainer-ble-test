@@ -102,3 +102,36 @@ test('scatterTrees is deterministic and only uses canopy pixels', () => {
   assert.ok(a.length > 20);
   assert.ok(a.every((t) => t.u < 0.5));
 });
+
+// A straight east-west route, one point per 10 m, with a DEM given as a function of distance.
+async function prepared(len, demAt, { ele, spans = [] } = {}) {
+  const { buildRoute } = await import('../ride/js/geo.js');
+  const { prepareRoute3D } = await import('../ride/js/terrain/route3d.js');
+  const kx = 111320 * Math.cos((47.6 * Math.PI) / 180);
+  const points = [];
+  for (let d = 0; d <= len; d += 10) points.push({ lat: 47.6, lng: -122.3 + d / kx, ele: ele?.(d) });
+  const route = buildRoute(points, { surveyed: Boolean(ele) });
+  const dem = { loadForPoints: async () => {}, heightAt: (lng) => demAt((lng + 122.3) * kx) };
+  const at = (d) => Math.round(d / route.step);
+  return { r: await prepareRoute3D(route, dem, () => {}, spans.map(([kind, a, b]) => ({ kind, i0: at(a), i1: at(b) }))), at };
+}
+
+test('a surveyed profile is ridden instead of the DEM', async () => {
+  const { r } = await prepared(1000, (d) => 20 + d * 0.08, { ele: (d) => 20 + d * 0.03 });
+  assert.equal(r.surveyed, true);
+  const g = r.grade[Math.round(500 / r.step)];
+  assert.ok(Math.abs(g - 0.03) < 0.003, `grade ${g}`);
+});
+
+test('a bridge over long open water floats just above it; one over narrow water stays straight', async () => {
+  // Banks at 40 m, a lake at 5 m from 600 m to 2600 m.
+  const lake = (d) => (d < 400 || d > 2800 ? 40 : d < 600 || d > 2600 ? 40 - (35 * Math.min(d - 400, 2800 - d)) / 200 : 5);
+  const { r, at } = await prepared(3200, lake, { spans: [['bridge', 300, 2900]] });
+  assert.ok(Math.abs(r.ele[at(1600)] - 9) < 0.2, `deck ${r.ele[at(1600)]}`);
+  for (let d = 300; d <= 2900; d += 5) assert.ok(Math.abs(r.grade[at(d)]) <= 0.052, `grade at ${d}: ${r.grade[at(d)]}`);
+
+  // A 200 m channel between 40 m banks: a high bridge, level across.
+  const channel = (d) => (d > 400 && d < 600 ? 5 : 40);
+  const high = await prepared(1000, channel, { spans: [['bridge', 350, 650]] });
+  assert.ok(high.r.ele[high.at(500)] > 39, `deck ${high.r.ele[high.at(500)]}`);
+});
