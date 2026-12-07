@@ -87,7 +87,7 @@ input{font:inherit;font-family:var(--mono);width:90px;padding:10px;border-radius
 </main>
 
 <script>
-const VERSION='0.8.3'; // bump on every change so the page shows when it has updated
+const VERSION='0.9.2'; // bump on every change so the page shows when it has updated
 // Full UUID strings: Bluefy on iOS can't parse numeric ones.
 const sig=n=>'0000'+n.toString(16).padStart(4,'0')+'-0000-1000-8000-00805f9b34fb';
 const FTMS=sig(0x1826), CPS=sig(0x1818);
@@ -121,10 +121,12 @@ const connect=async all=>{
   try{
     setStatus('Searching…');
     const optionalServices=[FTMS,CPS,FEC,sig(0x180a),sig(0x180f)];
-    device=await navigator.bluetooth.requestDevice(all||isIOS?{acceptAllDevices:true,optionalServices}:{
-      filters:[{services:[FTMS]},{services:[CPS]},{services:[FEC]}],
-      optionalServices
-    });
+    // Bluefy (iOS) matches filters against its own UUID spelling: upper case, SIG ones short.
+    const bluefy=u=>(u.match(/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/)?.[1]??u).toUpperCase();
+    const filters=isIOS
+      ?[...[FTMS,CPS,FEC].map(u=>({services:[bluefy(u)]})),...['Tacx','KICKR','Wahoo','Elite','DIRETO','SUITO','Zwift','Saris','CycleOps','H3','Hammer','Magene','THINK','Wattbike','JetBlack','Van Rysel','Kinetic','Bkool','Stages'].map(namePrefix=>({namePrefix}))]
+      :[{services:[FTMS]},{services:[CPS]},{services:[FEC]}];
+    device=await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices}:{filters,optionalServices});
     log('Selected device: '+(device.name||device.id));
     device.addEventListener('gattserverdisconnected',()=>{setStatus('Disconnected','bad');log('Device disconnected');ui(false);});
     const server=await device.gatt.connect();

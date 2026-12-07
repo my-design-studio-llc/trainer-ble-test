@@ -28,16 +28,35 @@ export const bluetoothAvailable = () => typeof navigator !== 'undefined' && 'blu
 const writeWith = (ch, bytes) => (ch.writeValueWithResponse ? ch.writeValueWithResponse(bytes) : ch.writeValue(bytes));
 const writeWithout = (ch, bytes) => (ch.writeValueWithoutResponse ? ch.writeValueWithoutResponse(bytes) : ch.writeValue(bytes));
 
-// Web Bluetooth on iOS (Bluefy) can't match service filters: its scan list comes up empty. List
-// every device there instead; the trainer still shows up by name.
+// Web Bluetooth on iOS (Bluefy) doesn't match service filters written the standard way: it
+// compares against its own spelling (upper case, SIG UUIDs shortened to "1818"). There, filter
+// with that spelling plus common device-name prefixes, and if nothing suitable shows up (the
+// picker is cancelled), offer the full list of nearby devices.
 const isIOS = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const requestDevice = (services) =>
-  navigator.bluetooth.requestDevice(
-    isIOS()
-      ? { acceptAllDevices: true, optionalServices: services }
-      : { filters: services.map((s) => ({ services: [s] })), optionalServices: services },
-  );
+const SIG_BASE = /^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/;
+const bluefyUuid = (u) => (u.match(SIG_BASE)?.[1] ?? u).toUpperCase();
+
+async function requestDevice(services, namePrefixes) {
+  const optionalServices = services;
+  if (!isIOS()) {
+    return navigator.bluetooth.requestDevice({ filters: services.map((s) => ({ services: [s] })), optionalServices });
+  }
+  const filters = [
+    ...services.map((s) => ({ services: [bluefyUuid(s)] })),
+    ...namePrefixes.map((namePrefix) => ({ namePrefix })),
+  ];
+  try {
+    return await navigator.bluetooth.requestDevice({ filters, optionalServices });
+  } catch (err) {
+    if (err.name === 'NotFoundError' && !confirm('Device not in the list? Show all nearby Bluetooth devices?')) throw err;
+    return navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices });
+  }
+}
+
+// Name prefixes of common smart trainers and heart rate monitors / broadcast apps.
+const TRAINER_NAMES = ['Tacx', 'KICKR', 'Wahoo', 'Elite', 'DIRETO', 'SUITO', 'Zwift', 'Saris', 'CycleOps', 'H3', 'Hammer', 'Magene', 'THINK', 'Wattbike', 'JetBlack', 'Van Rysel', 'Kinetic', 'Bkool', 'Stages'];
+const HR_NAMES = ['HRM', 'Polar', 'Garmin', 'TICKR', 'Wahoo', 'COOSPO', 'Magene', 'HW', 'Forerunner', 'Fenix', 'Apple Watch', 'Watch', 'HeartCast', 'Echo', 'BlueHeart', 'Heart'];
 
 // Looked up by listing and comparing normalized UUIDs, since Bluefy spells them its own way.
 const findService = async (server, uuid) =>
@@ -76,7 +95,7 @@ export class Trainer extends EventTarget {
   }
 
   async connect() {
-    this.device = await requestDevice([UUID.FTMS, UUID.CYCLING_POWER, FEC_BLE.SERVICE]);
+    this.device = await requestDevice([UUID.FTMS, UUID.CYCLING_POWER, FEC_BLE.SERVICE], TRAINER_NAMES);
     this.device.addEventListener('gattserverdisconnected', () => {
       this.#control = null;
       this.#resist = null;
@@ -200,7 +219,7 @@ export class HeartRateMonitor extends EventTarget {
   device = null;
 
   async connect() {
-    this.device = await requestDevice([UUID.HEART_RATE]);
+    this.device = await requestDevice([UUID.HEART_RATE], HR_NAMES);
     this.device.addEventListener('gattserverdisconnected', () => this.dispatchEvent(new Event('disconnected')));
     const server = await this.device.gatt.connect();
     const svc = await getService(server, UUID.HEART_RATE);
