@@ -14,7 +14,7 @@ import { OSM_ATTRIBUTION, fetchOsmFeatures, placeCrossings } from './terrain/osm
 import { WEATHER_ATTRIBUTION } from './terrain/weather.js';
 
 // Bump on every change so the page shows when it has updated.
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 
 // three.js is only downloaded when a ride starts.
 const loadTerrainView = () => import('./terrain/view3d.js');
@@ -193,7 +193,6 @@ function initHome() {
 
 function init() {
   $('ver').textContent = `v${VERSION}`;
-  navigator.serviceWorker?.register('../sw.js').catch(() => {}); // keeps the site's files fresh
   $('mass').value = settings.mass;
   $('difficulty').value = settings.difficulty;
   $('mode').value = settings.mode;
@@ -647,6 +646,65 @@ function dropCooldown() {
   $('cooldown').hidden = true;
 }
 
+// ---------- offline and updates (sw.js) ----------
+
+/**
+ * Registers the service worker that saves the app for offline use. When it has saved a new
+ * release, an Update button shows in the home header; tapping it switches to the new version
+ * and reloads (never by itself, so a ride is not interrupted). Checks again when the app
+ * comes back to the foreground, every 30 minutes, and from Settings.
+ */
+function setupUpdates() {
+  const sw = navigator.serviceWorker;
+  if (!sw) return;
+  let reg = null;
+  let waiting = null;
+  let switching = false;
+  const status = (text) => ($('update-status').textContent = text);
+  const offer = (w) => {
+    if (!w || !sw.controller) return; // the first install needs no reload
+    waiting = w;
+    $('update').hidden = false;
+    status('A new version is ready: tap Update.');
+  };
+  const watch = (r) => {
+    offer(r.waiting);
+    r.addEventListener('updatefound', () => {
+      const w = r.installing;
+      w?.addEventListener('statechange', () => w.state === 'installed' && offer(w));
+    });
+  };
+  const check = () => reg?.update().catch(() => {});
+  sw.register('../sw.js', { updateViaCache: 'none' })
+    .then((r) => {
+      reg = r;
+      watch(r);
+    })
+    .catch(() => {});
+  sw.addEventListener('controllerchange', () => {
+    if (switching) location.reload();
+  });
+  $('update').addEventListener('click', () => {
+    switching = true;
+    waiting?.postMessage('update');
+  });
+  document.addEventListener('visibilitychange', () => !document.hidden && check());
+  setInterval(check, 30 * 60 * 1000);
+  $('check-update').addEventListener('click', async () => {
+    if (!reg) return status('Offline saving is not available in this browser.');
+    if (!navigator.onLine) return status(`v${VERSION}. Offline: can't check for updates now.`);
+    status('Checking…');
+    try {
+      await reg.update();
+    } catch {
+      return status(`v${VERSION}. Couldn't reach the server.`);
+    }
+    if (reg.waiting) return offer(reg.waiting);
+    if (reg.installing) return status('Downloading a new version…');
+    status(`v${VERSION} is the latest version.`);
+  });
+}
+
 function setupCooldown() {
   $('cd-continue').addEventListener('click', mergeCooldown);
 }
@@ -719,6 +777,7 @@ function setupRideControls() {
 
   setupResistBar();
   setupCooldown();
+  setupUpdates();
   setupProfileDrag();
   setupLook();
   $('turn').addEventListener('click', turnAround);

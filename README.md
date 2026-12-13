@@ -43,6 +43,7 @@ Ride a real route through a 3D scene built in the browser from satellite imagery
 - Full screen: on phones, Start ride goes full screen and locks landscape; the button at the top of the right-hand bar toggles it
 - Keeps the screen on during a ride (Screen Wake Lock)
 - Installable: Add to Home screen opens Ride 3D full screen in landscape
+- Works offline (`sw.js`): the app and the sample routes are saved on the device, and the map, satellite and terrain tiles are kept as they load (up to 20,000), so a route opened once online can be ridden offline. A new release is saved in the background and offered with an Update button on the home screen (also Settings, Check for updates); it never reloads by itself mid-ride. With each release, bump `VERSION` in both `ride/js/app.js` and `sw.js` and list any new file in `sw.js` PRECACHE (the tests check both)
 - Heart rate strap support, FIT export of the ride (power, cadence, heart rate; marked as a virtual ride, so Strava tags it Indoor Cycling)
 
 Data sources: imagery from Esri World Imagery, Sentinel-2 cloudless (EOX) or USDA NAIP (public domain), elevation from AWS Terrain Tiles and USGS 3DEP lidar (public domain),
