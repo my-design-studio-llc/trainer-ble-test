@@ -41,6 +41,15 @@ test('hotels are buildings, old rail stops are landmarks', () => {
   assert.deepEqual(landmarks.map((l) => l.name), ['Kenmore (former rail stop)']);
 });
 
+test('a historic road is a road (and its bridge a bridge), not a landmark', () => {
+  const geometry = [[47.6475, -122.3045], [47.6490, -122.3045]].map(([lat, lon]) => ({ lat, lon }));
+  const { landmarks, crossings } = parseOsm({
+    elements: [{ type: 'way', id: 1, tags: { name: 'Montlake Bridge', highway: 'primary', bridge: 'movable', historic: 'yes' }, geometry }],
+  });
+  assert.equal(landmarks.length, 0);
+  assert.deepEqual(crossings.map((c) => [c.kind, c.name]), [['bridge', 'Montlake Bridge']]);
+});
+
 test('bridges and tunnels: tags, widths, and placement on or over the route', async () => {
   const { crossing, placeCrossings } = await import('../ride/js/terrain/osm.js');
   assert.equal(crossing({ highway: 'residential' }), null);

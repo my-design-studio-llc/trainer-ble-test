@@ -1,0 +1,8 @@
+[
+  { "name": "Chinatown", "lat": 47.5987, "lng": -122.324421, "about": "Hing Hay Park: Burke-Gilman route's finish, I-90 Trail's start" },
+  { "name": "UW", "lat": 47.650774, "lng": -122.307298, "about": "Burke-Gilman Trail by the C10 parking lot: Burke-Gilman, SR 520" },
+  { "name": "Mercer Slough", "lat": 47.5801, "lng": -122.18549, "about": "I-90 Trail at the foot of 118th Ave SE: I-90, Eastrail" },
+  { "name": "Northup Way", "lat": 47.6329, "lng": -122.184865, "about": "Northup Way bridge over Eastrail: Eastrail, SR 520" },
+  { "name": "Redmond", "lat": 47.67301, "lng": -122.12412, "about": "Redmond Central Connector by its downtown parking: Eastrail, Burke-Gilman, SR 520" },
+  { "name": "Issaquah", "lat": 47.542916, "lng": -122.04027, "about": "Burke-Gilman route's start, I-90 Trail's finish" }
+]

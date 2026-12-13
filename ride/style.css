@@ -284,6 +284,60 @@ button.icon {
   display: block;
 }
 
+.segment {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.segment label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.segment select {
+  padding: 6px 8px;
+  font-size: 0.9rem;
+  color: var(--text);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+button.flip {
+  flex: none;
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  font-size: 1.1rem;
+}
+
+#seg-info {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+/* Checkpoint names on the home map. */
+.leaflet-tooltip.cp-label {
+  background: rgba(17, 19, 22, 0.85);
+  border: none;
+  border-radius: 4px;
+  box-shadow: none;
+  color: var(--text);
+  font: 600 11px system-ui, sans-serif;
+  padding: 2px 6px;
+}
+
+.leaflet-tooltip.cp-label::before {
+  display: none;
+}
+
 button.go {
   padding: 14px 26px;
   font-size: 1.2rem;
@@ -457,6 +511,66 @@ button.go {
   background: var(--overlay);
   padding: 8px 16px;
   border-radius: 8px;
+}
+
+/* After finishing a segment with road ahead: one big tap target in the open middle of the view.
+   The scene stays visible through it, and the HUD, profile and controls stay uncovered. */
+#cooldown {
+  position: absolute;
+  z-index: 15;
+  top: calc(var(--hud-h, 60px) + 24px);
+  bottom: calc(var(--controls-h, 40px) + var(--minimap-h, 200px) + 40px);
+  left: 16px;
+  right: 88px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5vh;
+  padding: 12px 20px;
+  border: 2px solid rgba(252, 82, 0, 0.7);
+  border-radius: 16px;
+  background: rgba(10, 12, 15, 0.5);
+  color: #fff;
+  text-align: center;
+  pointer-events: none; /* only the button takes taps; drags elsewhere still look around */
+}
+#cooldown[hidden] {
+  display: none;
+}
+
+#cooldown .cd-head {
+  font-size: clamp(14px, 2.4vh, 20px);
+}
+#cooldown .cd-go {
+  pointer-events: auto;
+  font-size: clamp(20px, min(7vh, 7vw), 44px); /* one line, even on a narrow portrait phone */
+  max-width: 100%;
+  white-space: nowrap;
+  padding: 0.3em 0.8em;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  font-weight: 800;
+}
+#cooldown .cd-note {
+  font-size: clamp(12px, 1.9vh, 16px);
+  opacity: 0.8;
+}
+
+/* What the cool-down has added so far, under the HUD figure it goes into. */
+#hud em.pending {
+  display: block;
+  font-style: normal;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: #ffb27a;
+}
+#hud em.pending[hidden] {
+  display: none;
 }
 
 #attribution {
@@ -770,4 +884,11 @@ label.check input {
     top: 6px;
     bottom: 18px;
   }
+}
+
+/* The other routes' hubs and checkpoints on the home map: dimmer. */
+.leaflet-tooltip.cp-label.cp-other {
+  background: rgba(17, 19, 22, 0.6);
+  color: rgba(242, 242, 242, 0.7);
+  font-size: 10px;
 }

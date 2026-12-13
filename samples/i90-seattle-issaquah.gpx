@@ -1,59 +1,79 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="trainer-ble-test" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
-    <name>I-90 Trail: Seattle to Issaquah across Lake Washington (17 mi)</name>
-    <desc>Seattle to Issaquah, WA, eastbound along I-90: from 12th Ave S on the Mountains-to-Sound and I-90 Trails through the Mount Baker Ridge bicycle tunnel, across Lake Washington on the I-90 floating bridge, over Mercer Island and the East Channel Bridge to Factoria and Eastgate, then by Lake Sammamish State Park and the Issaquah Creek Trail into Issaquah. Rolling, one climb at Eastgate. Route: OSRM bike profile on OpenStreetMap data, through I-90 Trail waypoints. Trail geometry: OpenStreetMap contributors (ODbL). Elevation: USGS 3DEP lidar (1 m bare earth), bridges and tunnels levelled in the app.</desc>
+    <name>I-90 Trail: Chinatown to Issaquah across Lake Washington (18 mi)</name>
+    <desc>Seattle to Issaquah, WA, eastbound along I-90: from Hing Hay Park in Chinatown-International District out to 12th Ave S, then on the Mountains-to-Sound and I-90 Trails through the Mount Baker Ridge bicycle tunnel, across Lake Washington on the I-90 floating bridge, over Mercer Island and the East Channel Bridge to Factoria and Eastgate, then by Lake Sammamish State Park and the Issaquah Creek Trail into Issaquah. Rolling, one climb at Eastgate. Route: OSRM bike profile on OpenStreetMap data, through I-90 Trail waypoints. Trail geometry: OpenStreetMap contributors (ODbL). Elevation: USGS 3DEP lidar (1 m bare earth), bridges and tunnels levelled in the app.</desc>
     <keywords>surveyed-elevation</keywords>
     <copyright author="OpenStreetMap contributors"><license>https://opendatacommons.org/licenses/odbl/</license></copyright>
   </metadata>
+  <wpt lat="47.598700" lon="-122.324421"><name>Chinatown</name><type>hub</type></wpt>
+  <wpt lat="47.580100" lon="-122.185489"><name>Mercer Slough</name><type>hub</type></wpt>
+  <wpt lat="47.542916" lon="-122.040270"><name>Issaquah</name><type>hub</type></wpt>
   <trk>
-    <name>I-90 Trail: Seattle to Issaquah across Lake Washington (17 mi)</name>
+    <name>I-90 Trail: Chinatown to Issaquah across Lake Washington (18 mi)</name>
     <trkseg>
-      <trkpt lat="47.589928" lon="-122.320022"><ele>44.6</ele></trkpt>
-      <trkpt lat="47.589995" lon="-122.320021"><ele>44.8</ele></trkpt>
-      <trkpt lat="47.590098" lon="-122.320010"><ele>45.0</ele></trkpt>
-      <trkpt lat="47.590252" lon="-122.319984"><ele>45.1</ele></trkpt>
-      <trkpt lat="47.590406" lon="-122.319958"><ele>45.1</ele></trkpt>
-      <trkpt lat="47.590560" lon="-122.319932"><ele>44.9</ele></trkpt>
-      <trkpt lat="47.590714" lon="-122.319906"><ele>44.8</ele></trkpt>
-      <trkpt lat="47.590867" lon="-122.319894"><ele>44.7</ele></trkpt>
-      <trkpt lat="47.591015" lon="-122.319892"><ele>44.6</ele></trkpt>
-      <trkpt lat="47.591163" lon="-122.319891"><ele>44.5</ele></trkpt>
-      <trkpt lat="47.591311" lon="-122.319889"><ele>44.4</ele></trkpt>
-      <trkpt lat="47.591510" lon="-122.319893"><ele>44.3</ele></trkpt>
-      <trkpt lat="47.591571" lon="-122.319902"><ele>44.1</ele></trkpt>
-      <trkpt lat="47.591616" lon="-122.319900"><ele>43.9</ele></trkpt>
-      <trkpt lat="47.591659" lon="-122.319884"><ele>43.8</ele></trkpt>
-      <trkpt lat="47.591710" lon="-122.319831"><ele>44.0</ele></trkpt>
-      <trkpt lat="47.591756" lon="-122.319806"><ele>44.1</ele></trkpt>
-      <trkpt lat="47.591895" lon="-122.319747"><ele>44.7</ele></trkpt>
-      <trkpt lat="47.592033" lon="-122.319687"><ele>45.2</ele></trkpt>
-      <trkpt lat="47.592172" lon="-122.319628"><ele>45.6</ele></trkpt>
-      <trkpt lat="47.592261" lon="-122.319585"><ele>46.0</ele></trkpt>
-      <trkpt lat="47.592474" lon="-122.319464"><ele>46.7</ele></trkpt>
-      <trkpt lat="47.592547" lon="-122.319428"><ele>46.9</ele></trkpt>
-      <trkpt lat="47.592686" lon="-122.319366"><ele>47.4</ele></trkpt>
-      <trkpt lat="47.592825" lon="-122.319304"><ele>47.9</ele></trkpt>
-      <trkpt lat="47.592986" lon="-122.319242"><ele>48.3</ele></trkpt>
-      <trkpt lat="47.593096" lon="-122.319191"><ele>48.6</ele></trkpt>
-      <trkpt lat="47.593180" lon="-122.319144"><ele>48.9</ele></trkpt>
-      <trkpt lat="47.593282" lon="-122.319068"><ele>49.3</ele></trkpt>
-      <trkpt lat="47.593382" lon="-122.318974"><ele>49.7</ele></trkpt>
-      <trkpt lat="47.593471" lon="-122.318873"><ele>50.0</ele></trkpt>
-      <trkpt lat="47.593555" lon="-122.318751"><ele>50.6</ele></trkpt>
-      <trkpt lat="47.593629" lon="-122.318624"><ele>51.1</ele></trkpt>
-      <trkpt lat="47.593690" lon="-122.318492"><ele>51.7</ele></trkpt>
-      <trkpt lat="47.593769" lon="-122.318340"><ele>52.4</ele></trkpt>
-      <trkpt lat="47.593848" lon="-122.318219"><ele>53.0</ele></trkpt>
-      <trkpt lat="47.593904" lon="-122.318146"><ele>53.4</ele></trkpt>
-      <trkpt lat="47.593971" lon="-122.318077"><ele>53.9</ele></trkpt>
-      <trkpt lat="47.594163" lon="-122.317917"><ele>54.9</ele></trkpt>
-      <trkpt lat="47.594194" lon="-122.317884"><ele>55.1</ele></trkpt>
-      <trkpt lat="47.594233" lon="-122.317824"><ele>55.2</ele></trkpt>
-      <trkpt lat="47.594267" lon="-122.317749"><ele>55.5</ele></trkpt>
-      <trkpt lat="47.594298" lon="-122.317653"><ele>55.7</ele></trkpt>
-      <trkpt lat="47.594357" lon="-122.317430"><ele>56.2</ele></trkpt>
-      <trkpt lat="47.594415" lon="-122.317206"><ele>56.7</ele></trkpt>
+      <trkpt lat="47.598700" lon="-122.324421"><ele>25.1</ele></trkpt>
+      <trkpt lat="47.598433" lon="-122.324421"><ele>23.8</ele></trkpt>
+      <trkpt lat="47.598364" lon="-122.324422"><ele>23.8</ele></trkpt>
+      <trkpt lat="47.598363" lon="-122.324164"><ele>24.8</ele></trkpt>
+      <trkpt lat="47.598362" lon="-122.323906"><ele>25.8</ele></trkpt>
+      <trkpt lat="47.598362" lon="-122.323739"><ele>26.2</ele></trkpt>
+      <trkpt lat="47.598361" lon="-122.323620"><ele>26.4</ele></trkpt>
+      <trkpt lat="47.598360" lon="-122.323367"><ele>27.6</ele></trkpt>
+      <trkpt lat="47.598360" lon="-122.323114"><ele>28.7</ele></trkpt>
+      <trkpt lat="47.598359" lon="-122.322847"><ele>30.0</ele></trkpt>
+      <trkpt lat="47.598358" lon="-122.322581"><ele>31.2</ele></trkpt>
+      <trkpt lat="47.598358" lon="-122.322454"><ele>31.6</ele></trkpt>
+      <trkpt lat="47.598357" lon="-122.322341"><ele>31.8</ele></trkpt>
+      <trkpt lat="47.598356" lon="-122.322031"><ele>33.1</ele></trkpt>
+      <trkpt lat="47.598356" lon="-122.321957"><ele>33.5</ele></trkpt>
+      <trkpt lat="47.598355" lon="-122.321707"><ele>34.6</ele></trkpt>
+      <trkpt lat="47.598355" lon="-122.321457"><ele>35.7</ele></trkpt>
+      <trkpt lat="47.598354" lon="-122.321178"><ele>36.9</ele></trkpt>
+      <trkpt lat="47.598353" lon="-122.320933"><ele>37.6</ele></trkpt>
+      <trkpt lat="47.598353" lon="-122.320689"><ele>38.6</ele></trkpt>
+      <trkpt lat="47.598352" lon="-122.320444"><ele>39.7</ele></trkpt>
+      <trkpt lat="47.598351" lon="-122.320199"><ele>40.8</ele></trkpt>
+      <trkpt lat="47.598351" lon="-122.319988"><ele>41.7</ele></trkpt>
+      <trkpt lat="47.598350" lon="-122.319778"><ele>42.7</ele></trkpt>
+      <trkpt lat="47.598349" lon="-122.319629"><ele>43.0</ele></trkpt>
+      <trkpt lat="47.598349" lon="-122.319534"><ele>43.3</ele></trkpt>
+      <trkpt lat="47.598348" lon="-122.319209"><ele>44.6</ele></trkpt>
+      <trkpt lat="47.598348" lon="-122.318985"><ele>45.7</ele></trkpt>
+      <trkpt lat="47.598348" lon="-122.318955"><ele>45.8</ele></trkpt>
+      <trkpt lat="47.598347" lon="-122.318637"><ele>47.2</ele></trkpt>
+      <trkpt lat="47.598346" lon="-122.318396"><ele>48.3</ele></trkpt>
+      <trkpt lat="47.598345" lon="-122.318154"><ele>49.4</ele></trkpt>
+      <trkpt lat="47.598344" lon="-122.317984"><ele>50.2</ele></trkpt>
+      <trkpt lat="47.598343" lon="-122.317784"><ele>51.1</ele></trkpt>
+      <trkpt lat="47.598342" lon="-122.317386"><ele>52.9</ele></trkpt>
+      <trkpt lat="47.598342" lon="-122.317236"><ele>53.1</ele></trkpt>
+      <trkpt lat="47.598277" lon="-122.317236"><ele>53.1</ele></trkpt>
+      <trkpt lat="47.598135" lon="-122.317236"><ele>53.3</ele></trkpt>
+      <trkpt lat="47.597994" lon="-122.317236"><ele>53.5</ele></trkpt>
+      <trkpt lat="47.597791" lon="-122.317235"><ele>53.9</ele></trkpt>
+      <trkpt lat="47.597589" lon="-122.317235"><ele>54.3</ele></trkpt>
+      <trkpt lat="47.597500" lon="-122.317235"><ele>54.3</ele></trkpt>
+      <trkpt lat="47.597419" lon="-122.317236"><ele>54.3</ele></trkpt>
+      <trkpt lat="47.597234" lon="-122.317238"><ele>54.6</ele></trkpt>
+      <trkpt lat="47.597048" lon="-122.317240"><ele>55.0</ele></trkpt>
+      <trkpt lat="47.596863" lon="-122.317243"><ele>55.3</ele></trkpt>
+      <trkpt lat="47.596677" lon="-122.317245"><ele>55.6</ele></trkpt>
+      <trkpt lat="47.596589" lon="-122.317246"><ele>54.6</ele></trkpt>
+      <trkpt lat="47.596403" lon="-122.317251"><ele>44.7</ele></trkpt>
+      <trkpt lat="47.596216" lon="-122.317255"><ele>37.9</ele></trkpt>
+      <trkpt lat="47.596030" lon="-122.317260"><ele>32.3</ele></trkpt>
+      <trkpt lat="47.595844" lon="-122.317264"><ele>30.2</ele></trkpt>
+      <trkpt lat="47.595658" lon="-122.317269"><ele>32.1</ele></trkpt>
+      <trkpt lat="47.595472" lon="-122.317274"><ele>37.2</ele></trkpt>
+      <trkpt lat="47.595285" lon="-122.317278"><ele>43.2</ele></trkpt>
+      <trkpt lat="47.595099" lon="-122.317283"><ele>35.5</ele></trkpt>
+      <trkpt lat="47.594984" lon="-122.317271"><ele>35.0</ele></trkpt>
+      <trkpt lat="47.594872" lon="-122.317236"><ele>38.3</ele></trkpt>
+      <trkpt lat="47.594770" lon="-122.317183"><ele>41.9</ele></trkpt>
+      <trkpt lat="47.594674" lon="-122.317113"><ele>45.4</ele></trkpt>
+      <trkpt lat="47.594585" lon="-122.317025"><ele>48.7</ele></trkpt>
+      <trkpt lat="47.594504" lon="-122.316921"><ele>55.1</ele></trkpt>
       <trkpt lat="47.594474" lon="-122.316983"><ele>56.4</ele></trkpt>
       <trkpt lat="47.594533" lon="-122.316760"><ele>57.8</ele></trkpt>
       <trkpt lat="47.594616" lon="-122.316416"><ele>58.8</ele></trkpt>
@@ -74,7 +94,7 @@
       <trkpt lat="47.594065" lon="-122.314370"><ele>54.7</ele></trkpt>
       <trkpt lat="47.593983" lon="-122.314261"><ele>54.5</ele></trkpt>
       <trkpt lat="47.593930" lon="-122.314162"><ele>54.4</ele></trkpt>
-      <trkpt lat="47.593857" lon="-122.313953"><ele>53.8</ele></trkpt>
+      <trkpt lat="47.593857" lon="-122.313953"><ele>53.7</ele></trkpt>
       <trkpt lat="47.593835" lon="-122.313843"><ele>53.5</ele></trkpt>
       <trkpt lat="47.593764" lon="-122.313745"><ele>53.2</ele></trkpt>
       <trkpt lat="47.593686" lon="-122.313658"><ele>52.8</ele></trkpt>

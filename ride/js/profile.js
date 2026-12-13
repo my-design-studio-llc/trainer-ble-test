@@ -15,8 +15,11 @@ export class ElevationProfile {
     this.max = Math.max(max, min + 20);
   }
 
-  /** `dragging` shows the distance next to the marker while the rider is being moved. */
-  draw(d, { dragging = false } = {}) {
+  /**
+   * `dragging` shows the distance next to the marker while the rider is being moved;
+   * `finish` (m) marks where the chosen segment ends.
+   */
+  draw(d, { dragging = false, finish = null } = {}) {
     const { canvas, ctx, route } = this;
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth;
@@ -48,6 +51,17 @@ export class ElevationProfile {
     ctx.fillStyle = 'rgba(252,82,0,0.75)';
     ctx.fill(path);
     ctx.restore();
+
+    if (finish !== null && finish < route.total - 1) {
+      // A chequered post at the segment's end.
+      const fx = Math.round(x(finish));
+      for (let k = 0; k * 4 < h; k++) {
+        ctx.fillStyle = k % 2 ? '#fff' : '#111';
+        ctx.fillRect(fx - 2, k * 4, 2, 4);
+        ctx.fillStyle = k % 2 ? '#111' : '#fff';
+        ctx.fillRect(fx, k * 4, 2, 4);
+      }
+    }
 
     ctx.fillStyle = '#fff';
     ctx.fillRect(x(d) - 1, 0, 2, h);

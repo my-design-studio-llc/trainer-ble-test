@@ -113,6 +113,8 @@ function landmarkKind(t) {
   if (!t.name) return null;
   // Businesses (fuel canopies, shops, hotels) and bus shelters are not landmarks.
   if (t.shop || t.brand || t.operator === 'King County Metro' || (t.amenity && t.amenity !== 'shelter')) return null;
+  // A historic road or bridge (Montlake Boulevard, Montlake Bridge) is a road, and may be a bridge to ride over.
+  if (t.highway && t.amenity !== 'shelter') return null;
   if (/^(locomotive|railway_car|wagon|train)$/.test(t.historic ?? '')) return 'railcar';
   if (t.amenity === 'shelter') return t.shelter_type === 'public_transport' || t.bus === 'yes' ? null : 'shelter';
   if (t.building === 'pavilion') return 'shelter';

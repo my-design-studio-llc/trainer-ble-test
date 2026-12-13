@@ -6,6 +6,7 @@ import { Trainer, HeartRateMonitor, bluetoothAvailable } from './trainer.js';
 import { exportRideFIT, exportRouteCSV, exportRouteJSON, rideFitFile } from './export.js';
 import { Strava } from './strava.js';
 import { HomeMap, drawMiniProfile } from './homemap.js';
+import { Cooldown, checkpointCandidates, checkpoints, nextCheckpoint, reverseCheckpoints, routeEnds } from './segments.js';
 import { CanvasMiniMap } from './minimap2d.js';
 import { DEM_ATTRIBUTION, DemSampler, IMAGERY_PROVIDERS, createImagery } from './terrain/sources.js';
 import { prepareRoute3D } from './terrain/route3d.js';
@@ -13,7 +14,7 @@ import { OSM_ATTRIBUTION, fetchOsmFeatures, placeCrossings } from './terrain/osm
 import { WEATHER_ATTRIBUTION } from './terrain/weather.js';
 
 // Bump on every change so the page shows when it has updated.
-const VERSION = '1.0.1';
+const VERSION = '1.2.0';
 
 // three.js is only downloaded when a ride starts.
 const loadTerrainView = () => import('./terrain/view3d.js');
@@ -68,30 +69,39 @@ const strava = new Strava();
 const ROUTES = [
   {
     id: 'eastrail',
-    src: '../samples/eastrail-bellevue-totem-lake.gpx',
-    features: '../samples/eastrail-bellevue-totem-lake.osm.json',
-    title: 'Eastrail & CKC',
-    place: 'Bellevue → Totem Lake',
+    src: '../samples/eastrail-bellevue-redmond.gpx',
+    features: '../samples/eastrail-bellevue-redmond.osm.json',
+    title: 'Eastrail, CKC & Redmond',
+    place: 'Mercer Slough → Redmond',
     terrain: 'Flat',
-    about: 'From Best Buy in Bellevue over the NE 8th St bridge, north on Eastrail, then the Cross Kirkland Corridor past downtown Kirkland and under I-405 to Totem Lake. A flat former rail grade.',
+    about: 'From the I-90 Trail by Mercer Slough north on the 118th Ave SE bike lanes to Wilburton, over the NE 8th St bridge and north on Eastrail, then the Cross Kirkland Corridor past downtown Kirkland and under I-405 to Totem Lake. On along Eastrail, down the ramp to Willows Road and south on the Redmond Central Connector into downtown Redmond. Mostly flat former rail grades.',
   },
   {
     id: 'burke-gilman',
-    src: '../samples/fremont-issaquah-trails.gpx',
-    features: '../samples/fremont-issaquah-trails.osm.json',
-    title: 'Burke-Gilman to Issaquah',
-    place: 'Fremont → Issaquah',
+    src: '../samples/issaquah-chinatown-trails.gpx',
+    features: '../samples/issaquah-chinatown-trails.osm.json',
+    title: 'Burke-Gilman & Second Avenue',
+    place: 'Issaquah → Chinatown',
     terrain: 'Mostly flat',
-    about: 'Fremont along the Burke-Gilman Trail past UW and Kenmore, the Sammamish River Trail through Woodinville and Redmond to Marymoor Park, then the East Lake Sammamish Trail to Issaquah.',
+    about: 'From Issaquah up the East Lake Sammamish Trail, through downtown Redmond on the Redmond Central Connector, the Sammamish River Trail through Woodinville, then the Burke-Gilman Trail past Kenmore and UW, over the Fremont Bridge and along the Westlake bike lane to Lake Union Park, and down the 2nd Avenue protected bike lane past Pike Place and Pioneer Square to Hing Hay Park in Chinatown.',
   },
   {
     id: 'i90',
     src: '../samples/i90-seattle-issaquah.gpx',
     features: '../samples/i90-seattle-issaquah.osm.json',
     title: 'I-90 Trail',
-    place: 'Seattle → Issaquah',
+    place: 'Chinatown → Issaquah',
     terrain: 'Rolling',
-    about: 'Through the Mount Baker Ridge bicycle tunnel, across Lake Washington on the I-90 floating bridge, over Mercer Island and the East Channel Bridge to Factoria and Eastgate, then by Lake Sammamish State Park into Issaquah.',
+    about: 'From Hing Hay Park in Chinatown-International District out to 12th Ave S, through the Mount Baker Ridge bicycle tunnel, across Lake Washington on the I-90 floating bridge, over Mercer Island and the East Channel Bridge to Factoria and Eastgate, then by Lake Sammamish State Park into Issaquah.',
+  },
+  {
+    id: 'sr520',
+    src: '../samples/sr520-uw-redmond.gpx',
+    features: '../samples/sr520-uw-redmond.osm.json',
+    title: 'SR 520 Trail',
+    place: 'UW → Redmond',
+    terrain: 'Rolling',
+    about: 'From the Burke-Gilman Trail at UW by the C10 parking lot, up Rainier Vista and over the Montlake Bridge, across Lake Washington beside the SR 520 floating bridge, through Medina and the Points to Bellevue, along Northup Way, then on the SR 520 Trail past Overlake and down into downtown Redmond.',
   },
 ];
 const loaded = new Map(); // id -> { route, points, features, entry }
@@ -126,11 +136,12 @@ async function loadRoute(entry) {
   const tile = document.querySelector(`.route-tile[data-id="${entry.id}"]`) ?? routeTile(entry);
   const res = await fetch(entry.src);
   if (!res.ok) throw new Error(`Could not load ${entry.title} (${res.status})`);
-  const { name, points, surveyed } = parseTrackFile(await res.text(), 'route.gpx');
+  const { name, points, surveyed, waypoints } = parseTrackFile(await res.text(), 'route.gpx');
   const r = buildRoute(points, { name, surveyed });
-  loaded.set(entry.id, { route: r, points, features: entry.features ?? null, entry });
+  const cps = routeCheckpoints(r, waypoints, entry);
+  loaded.set(entry.id, { route: r, points, features: entry.features ?? null, entry, cps });
   tile.querySelector('.stats').textContent = `${(r.total / 1000).toFixed(1)} km · ↑${Math.round(r.climb)} m`;
-  homeMap?.add(entry.id, r);
+  homeMap?.add(entry.id, r, cps);
 }
 
 function selectRoute(id) {
@@ -143,7 +154,7 @@ function selectRoute(id) {
     t.setAttribute('aria-selected', on);
     if (on) t.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   }
-  setRoute(item.route, item.points, item.features, item.entry);
+  setRoute(item.route, item.points, item.features, item.entry, item.cps);
   if (!item.entry.custom) {
     settings.route = id;
     saveSettings();
@@ -153,7 +164,7 @@ function selectRoute(id) {
 
 function initHome() {
   try {
-    homeMap = new HomeMap($('home-map'), selectRoute);
+    homeMap = new HomeMap($('home-map'), selectRoute, startAtCheckpoint);
   } catch (err) {
     console.warn('map unavailable', err); // the list still works without it
   }
@@ -198,6 +209,7 @@ function init() {
   $('start').addEventListener('click', startRide);
 
   setupRideControls();
+  initSegmentControls();
   initHome();
 }
 
@@ -217,14 +229,15 @@ async function onFile(e) {
   const file = e.target.files[0];
   if (!file) return;
   try {
-    const { name, points, surveyed } = parseTrackFile(await file.text(), file.name);
+    const { name, points, surveyed, waypoints } = parseTrackFile(await file.text(), file.name);
     const r = buildRoute(points, { name, surveyed });
     const entry = { id: 'custom', title: name, place: 'Your route', terrain: 'Your file', about: file.name, custom: true };
     document.querySelector('.route-tile[data-id="custom"]')?.remove();
     const tile = routeTile(entry);
     tile.querySelector('.stats').textContent = `${(r.total / 1000).toFixed(1)} km · ↑${Math.round(r.climb)} m`;
-    loaded.set('custom', { route: r, points, features: null, entry });
-    homeMap?.add('custom', r);
+    const cps = routeCheckpoints(r, waypoints, entry);
+    loaded.set('custom', { route: r, points, features: null, entry, cps });
+    homeMap?.add('custom', r, cps);
     selectRoute('custom');
   } catch (err) {
     showError(err.message);
@@ -233,12 +246,12 @@ async function onFile(e) {
   }
 }
 
-function setRoute(r, points, features = null, entry = null) {
+function setRoute(r, points, features = null, entry = null, cps = null) {
   route = r;
   routePoints = points;
   routeFeatures = features;
-  $('reverse').checked = false;
-  $('start-km').value = 0;
+  routeCps = cps ?? checkpoints(r.total, []);
+  Object.assign(segment, { reversed: false, from: 0, to: Infinity }); // the whole route until a checkpoint is picked
   showError('');
   $('route-card').hidden = false;
   $('route-name').textContent = entry?.title ?? r.name;
@@ -253,9 +266,95 @@ function setRoute(r, points, features = null, entry = null) {
     .filter(Boolean)
     .join(' · ');
   $('route-desc').textContent = entry?.about ?? '';
-  $('start-km').max = (r.total / 1000).toFixed(1);
   $('start').disabled = false;
-  requestAnimationFrame(() => drawMiniProfile($('route-profile'), r));
+  renderSegment();
+}
+
+// ---------- segments: ride from any checkpoint to any later one, either way ----------
+
+let routeCps = []; // checkpoints of `route`, riding it forward
+const segment = { reversed: false, from: 0, to: 1 }; // indices into the checkpoints, in riding order
+
+function routeCheckpoints(r, waypoints, entry) {
+  // Checkpoints and hubs (where routes meet) baked into the GPX are kept as they are; other
+  // waypoints name the ones picked here.
+  const baked = waypoints.filter((w) => w.type === 'checkpoint' || w.type === 'hub');
+  const hubs = new Set(baked.filter((w) => w.type === 'hub').map((w) => w.name));
+  const fixed = checkpointCandidates(r, { waypoints: baked });
+  const others = checkpointCandidates(r, { waypoints: waypoints.filter((w) => !baked.includes(w)) });
+  return checkpoints(r.total, others, routeEnds(entry?.place), undefined, fixed).map((cp) => ({ ...cp, hub: hubs.has(cp.name) }));
+}
+
+/** The checkpoints in riding order, with distances along the route as ridden. */
+const ridingCps = () => (segment.reversed ? reverseCheckpoints(routeCps, route.total) : routeCps);
+
+/** The chosen segment in forward route distances: { a, b } with a < b. */
+function forwardSpan() {
+  const cps = ridingCps();
+  const [s, e] = [cps[segment.from].d, cps[segment.to].d];
+  return segment.reversed ? { a: route.total - s, b: route.total - e } : { a: s, b: e };
+}
+
+function renderSegment() {
+  const cps = ridingCps();
+  const last = cps.length - 1;
+  segment.from = Math.min(Math.max(0, segment.from), last - 1);
+  segment.to = Math.min(Math.max(segment.from + 1, segment.to), last);
+  const option = (cp, i) => new Option(cp.name, i);
+  $('seg-from').replaceChildren(...cps.slice(0, -1).map(option));
+  $('seg-to').replaceChildren(...cps.map(option).slice(segment.from + 1));
+  $('seg-from').value = segment.from;
+  $('seg-to').value = segment.to;
+
+  const { a, b } = forwardSpan();
+  const lo = Math.min(a, b);
+  const hi = Math.max(a, b);
+  let up = 0;
+  let down = 0;
+  for (let i = Math.round(lo / route.step) + 1; i <= Math.min(route.n - 1, Math.round(hi / route.step)); i++) {
+    const dz = route.ele[i] - route.ele[i - 1];
+    if (dz > 0) up += dz;
+    else down -= dz;
+  }
+  const climb = segment.reversed ? down : up;
+  const whole = segment.from === 0 && segment.to === last;
+  const segs = segment.to - segment.from;
+  $('seg-info').textContent = [
+    whole ? 'Whole route' : `${segs} segment${segs > 1 ? 's' : ''}`,
+    `${((hi - lo) / 1000).toFixed(1)} km`,
+    route.hasEle ? `↑${Math.round(climb)} m` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  $('seg-flip').title = segment.reversed ? 'Ride it forward' : 'Ride the other way';
+  requestAnimationFrame(() => drawMiniProfile($('route-profile'), route, { from: lo, to: hi }));
+  homeMap?.showSegment(selectedId, routeCps, lo, hi, segment.reversed);
+}
+
+function initSegmentControls() {
+  $('seg-from').addEventListener('change', () => {
+    segment.from = Number($('seg-from').value);
+    if (segment.to <= segment.from) segment.to = Infinity; // on to the end
+    renderSegment();
+  });
+  $('seg-to').addEventListener('change', () => {
+    segment.to = Number($('seg-to').value);
+    renderSegment();
+  });
+  $('seg-flip').addEventListener('click', () => {
+    // The same stretch of road, ridden the other way.
+    const last = routeCps.length - 1;
+    Object.assign(segment, { reversed: !segment.reversed, from: last - segment.to, to: last - segment.from });
+    renderSegment();
+  });
+}
+
+/** Tapping a checkpoint on the map starts the ride there, in the direction chosen. */
+function startAtCheckpoint(forwardIndex) {
+  const last = routeCps.length - 1;
+  segment.from = Math.min(segment.reversed ? last - forwardIndex : forwardIndex, last - 1);
+  if (segment.to <= segment.from) segment.to = Infinity;
+  renderSegment();
 }
 
 // ---------- ride ----------
@@ -265,10 +364,13 @@ async function startRide() {
   const fullscreenTry = matchMedia('(pointer: coarse)').matches ? enterFullscreen() : null;
   readSettingsForm();
   showError('');
-  const reversed = $('reverse').checked;
+  const reversed = segment.reversed;
   const points = reversed ? reversePoints(routePoints) : routePoints;
   const base = reversed ? buildRoute(points, { name: `${route.name} (reverse)`, surveyed: route.surveyed }) : route;
-  const startD = Math.min(Math.max(0, Number($('start-km').value) * 1000 || 0), base.total - 1);
+  const cps = ridingCps();
+  const startD = Math.min(Math.max(0, cps[segment.from].d), base.total - 1);
+  const endD = segment.to >= cps.length - 1 ? base.total : Math.min(cps[segment.to].d, base.total);
+  const finishName = cps[segment.to].name;
 
   $('start').disabled = true;
   let r = base;
@@ -314,6 +416,12 @@ async function startRide() {
     busy: false, // true while turning around
     odometer: 0, // distance actually ridden, for the recording (jumps on the profile don't count)
     d: startD,
+    startD,
+    endD, // the ride finishes here: the chosen checkpoint
+    finishName,
+    startName: cps[segment.from].name,
+    cps, // checkpoints in riding order
+    cooldown: null, // a Cooldown after finishing at a checkpoint with road still ahead
     v: 0,
     replayT: r.time[Math.floor(startD / r.step)],
     elapsed: 0,
@@ -330,7 +438,7 @@ async function startRide() {
     minimap,
     profile: new ElevationProfile($('profile'), r),
   };
-  $('hud-total').textContent = `/ ${(r.total / 1000).toFixed(1)} km`;
+  $('hud-total').textContent = `/ ${((endD - startD) / 1000).toFixed(1)} km`;
   $('pause').textContent = 'Pause';
   updateModeControls();
   if (new URLSearchParams(location.search).has('debug')) window.__ride = ride;
@@ -416,10 +524,20 @@ function frame(now) {
     ride.elapsed += dt;
     ride.odometer += Math.max(0, ride.d - before);
 
+    // Finished on reaching the chosen checkpoint (riding up to it, not jumping past it) or the route's end.
+    // At a checkpoint with road ahead the rider rolls on into a cooldown, recorded on its own.
+    const atCheckpoint = !ride.cooldown && before < ride.endD && ride.d >= ride.endD && ride.endD < route.total;
     if (ride.d >= route.total) {
       ride.d = route.total;
-      ride.finished = true;
-      showBanner(`🏁 Finished! ${(route.total / 1000).toFixed(1)} km in ${formatTime(ride.elapsed)}`);
+      if (ride.cooldown) {
+        const { finishName } = ride.cooldown;
+        dropCooldown();
+        finishRide(` at ${finishName}`);
+      } else finishRide('');
+    } else if (atCheckpoint) {
+      startCooldown();
+    } else if (ride.cooldown?.step(dt, ride.v)) {
+      mergeCooldown();
     }
     if (ride.elapsed >= ride.nextSampleAt) {
       ride.nextSampleAt += 1;
@@ -431,7 +549,7 @@ function frame(now) {
   ride.view.update(ride.d, dt);
   announceLandmark();
   ride.minimap.update(here.lat, here.lng);
-  ride.profile.draw(ride.d, { dragging: ride.dragging });
+  ride.profile.draw(ride.d, { dragging: ride.dragging, finish: ride.endD });
   renderHud(here, trainerFresh, now);
   ride.raf = requestAnimationFrame(frame);
 }
@@ -449,7 +567,7 @@ function recordSample(here, now) {
   // the tab), not the wall clock: otherwise a pause leaves a hole in the file that Strava
   // draws as a gap and counts as elapsed time.
   if (!ride.samples.length) ride.clockStart = Date.now() - ride.elapsed * 1000;
-  ride.samples.push({
+  (ride.cooldown?.samples ?? ride.samples).push({
     time: new Date(ride.clockStart + ride.elapsed * 1000),
     lat: here.lat,
     lng: here.lng,
@@ -479,8 +597,58 @@ function renderHud(here, trainerFresh, now) {
   const hrFresh = now - sensors.hrAt < 5000;
   $('hud-hr').textContent = hrFresh && sensors.hr ? Math.round(sensors.hr) : '--';
   $('hud-grade').textContent = (here.grade * 100).toFixed(1);
-  $('hud-distance').textContent = (ride.d / 1000).toFixed(2);
-  $('hud-time').textContent = formatTime(ride.elapsed);
+  // During a cooldown the HUD shows the finished ride; the overlay counts the cooldown.
+  const c = ride.cooldown;
+  $('hud-distance').textContent = ((c ?? ride).odometer / 1000).toFixed(2);
+  $('hud-time').textContent = formatTime((c ?? ride).elapsed);
+  $('hud-distance-cd').hidden = $('hud-time-cd').hidden = !c;
+  if (c) {
+    $('hud-distance-cd').textContent = `+${((ride.odometer - c.odometer) / 1000).toFixed(2)} km`;
+    $('hud-time-cd').textContent = `+${formatTime(ride.elapsed - c.elapsed).replace(/^0:0?/, '')}`;
+    $('cd-left').textContent = formatTime(c.remaining).slice(3);
+  }
+}
+
+// ---------- finishing, and riding on ----------
+
+function finishRide(where) {
+  ride.finished = true;
+  showBanner(`🏁 Finished${where}! ${(ride.odometer / 1000).toFixed(1)} km in ${formatTime(ride.elapsed)}`);
+}
+
+/** Reached the chosen checkpoint with more route ahead: keep rolling, recording on the side. */
+function startCooldown() {
+  if (!nextCheckpoint(ride.cps, ride.endD, ride.route.total)) return finishRide(` at ${ride.finishName}`);
+  ride.cooldown = Object.assign(new Cooldown(ride), { finishName: ride.finishName });
+  $('cd-finish-name').textContent = ride.finishName;
+  $('cooldown').hidden = false;
+  $('banner').hidden = true;
+}
+
+/** The cooldown joins the ride, which carries on to the next checkpoint. */
+function mergeCooldown() {
+  const c = ride.cooldown;
+  if (!c) return;
+  ride.samples.push(...c.samples);
+  ride.cooldown = null;
+  $('cooldown').hidden = true;
+  const next = nextCheckpoint(ride.cps, ride.d, ride.route.total) ?? { name: ride.cps.at(-1).name, d: ride.route.total };
+  ride.endD = next.d;
+  ride.finishName = next.name;
+  $('hud-total').textContent = `/ ${((ride.odometer + next.d - ride.d) / 1000).toFixed(1)} km`;
+  flashBanner(`Riding on to ${next.name}`, 4000);
+}
+
+/** Drops the cooldown; the finished ride stays exactly as it was at the checkpoint. */
+function dropCooldown() {
+  const c = ride.cooldown;
+  if (!c) return;
+  Object.assign(ride, { elapsed: c.elapsed, odometer: c.odometer, nextSampleAt: c.nextSampleAt, cooldown: null });
+  $('cooldown').hidden = true;
+}
+
+function setupCooldown() {
+  $('cd-continue').addEventListener('click', mergeCooldown);
 }
 
 /** Loading progress; never covers a message that is showing (a landmark, an error). */
@@ -550,6 +718,7 @@ function setupRideControls() {
   $('connect-hr').addEventListener('click', () => connectDevice(hrm, 'connect-hr'));
 
   setupResistBar();
+  setupCooldown();
   setupProfileDrag();
   setupLook();
   $('turn').addEventListener('click', turnAround);
@@ -578,6 +747,7 @@ function setupRideControls() {
     cancelAnimationFrame(ride.raf);
     ride.view.dispose?.();
     ride = null;
+    $('cooldown').hidden = true;
     updateResistBar();
     exitFullscreen();
     releaseScreen();
@@ -595,6 +765,7 @@ function recordFromHere() {
   if (!ride) return;
   const km = (ride.odometer / 1000).toFixed(2);
   if (ride.samples.length && !confirm(`Start a new recording from here? The ${km} km and ${formatTime(ride.elapsed)} recorded so far will be discarded.`)) return;
+  dropCooldown();
   Object.assign(ride, { samples: [], odometer: 0, elapsed: 0, nextSampleAt: 0, uploaded: false });
   flashBanner('Recording from here', 3000);
 }
@@ -747,6 +918,12 @@ async function turnAround() {
       reversed: !old.reversed,
       view,
       d,
+      // Back towards where the ride started; the checkpoint ahead becomes the one behind.
+      startD: Math.max(0, r.total - old.endD),
+      endD: r.total - old.startD,
+      finishName: old.startName,
+      startName: old.finishName,
+      cps: reverseCheckpoints(old.cps, r.total),
       v: Math.min(old.v, 3),
       replayT: sampleAt(r, d).time,
       finished: false,

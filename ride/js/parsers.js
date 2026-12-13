@@ -9,11 +9,24 @@ export function parseTrackFile(text, filename = '') {
   const points = isTcx ? parseTcx(doc) : parseGpx(doc);
   if (points.length < 2) throw new Error('No track points found in file');
 
-  const name =
-    firstText(doc, isTcx ? 'Id' : 'name') || filename.replace(/\.(gpx|tcx)$/i, '') || 'Imported ride';
+  // Not the first <name> in the file: that may be a waypoint's.
+  const within = (tag) => {
+    const el = byTag(doc, tag)[0];
+    return el ? firstText(el, 'name') : '';
+  };
+  const gpxName = () => within('metadata') || within('trk') || within('rte');
+  const name = (isTcx ? firstText(doc, 'Id') : gpxName()) || filename.replace(/\.(gpx|tcx)$/i, '') || 'Imported ride';
   // Marked by tools/bake-elevation.mjs: elevations are lidar survey, better than the app's terrain tiles.
   const surveyed = !isTcx && /\bsurveyed-elevation\b/.test(firstText(doc, 'keywords'));
-  return { name, points: relativeTimes(points), surveyed };
+  const waypoints = isTcx ? [] : parseWaypoints(doc);
+  return { name, points: relativeTimes(points), surveyed, waypoints };
+}
+
+/** Named GPX waypoints ({ name, type, lat, lng }), e.g. the checkpoints of tools/bake-checkpoints.mjs (type 'checkpoint'). */
+function parseWaypoints(doc) {
+  return byTag(doc, 'wpt')
+    .map((el) => ({ name: firstText(el, 'name'), type: firstText(el, 'type'), lat: parseFloat(el.getAttribute('lat')), lng: parseFloat(el.getAttribute('lon')) }))
+    .filter((w) => w.name && Number.isFinite(w.lat) && Number.isFinite(w.lng));
 }
 
 function parseGpx(doc) {

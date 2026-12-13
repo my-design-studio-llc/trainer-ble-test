@@ -37,6 +37,12 @@
             <button id="start" class="primary go" disabled>Start</button>
           </div>
           <canvas id="route-profile" aria-label="Elevation profile"></canvas>
+          <div class="segment">
+            <label>From<select id="seg-from"></select></label>
+            <button id="seg-flip" class="icon flip" type="button" aria-label="Ride the other way" title="Ride the other way">⇄</button>
+            <label>To<select id="seg-to"></select></label>
+          </div>
+          <p id="seg-info" class="hint"></p>
           <p id="route-desc" class="hint"></p>
         </div>
         <p id="setup-error" class="error"></p>
@@ -49,9 +55,7 @@
         </div>
 
         <div class="card">
-          <h2>This ride</h2>
-          <label class="check"><input type="checkbox" id="reverse" /> Ride in reverse</label>
-          <label>Start at (km)<input id="start-km" type="number" min="0" step="0.1" value="0" /></label>
+          <h2>This route</h2>
           <div class="row">
             <button id="export-csv">Export points CSV</button>
             <button id="export-json">Export points JSON</button>
@@ -96,6 +100,11 @@
     <section id="ride" class="screen" hidden>
       <div id="pano"></div>
       <div id="banner" hidden></div>
+      <div id="cooldown" hidden>
+        <span class="cd-head"><b>Cool-down</b> · finished at <span id="cd-finish-name"></span></span>
+        <button id="cd-continue" class="cd-go" type="button">Keep riding ▶</button>
+        <span class="cd-note">Adds what you ride now to this ride · happens by itself after <b id="cd-left">3:00</b> of riding</span>
+      </div>
       <div id="attribution"></div>
 
       <div id="hud">
@@ -104,8 +113,8 @@
         <div><span id="hud-cadence">--</span><small>rpm</small></div>
         <div><span id="hud-hr">--</span><small>bpm</small></div>
         <div><span id="hud-grade">0.0</span><small>%</small></div>
-        <div><span id="hud-distance">0.00</span><small id="hud-total">/ 0 km</small></div>
-        <div><span id="hud-time">0:00:00</span><small>time</small></div>
+        <div><span id="hud-distance">0.00</span><small id="hud-total">/ 0 km</small><em class="pending" id="hud-distance-cd" hidden></em></div>
+        <div><span id="hud-time">0:00:00</span><small>time</small><em class="pending" id="hud-time-cd" hidden></em></div>
       </div>
 
       <canvas id="profile"></canvas>
